@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>메모 앱</title>
+</head>
+<body>
+  <h1>메모 앱</h1>
+
+  <input id="memoInput" type="text" placeholder="메모를 입력하세요" />
+  <button onclick="saveMemo()">저장</button>
+
+  <h2>메모 목록</h2>
+  <ul id="memoList"></ul>
+
+  <script>
+    async function loadMemos() {
+      const res = await fetch("/memo");
+      const memos = await res.json();
+
+      const memoList = document.getElementById("memoList");
+      memoList.innerHTML = "";
+
+      memos.forEach((memo) => {
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+          ${memo.content}
+          <button onclick="editMemo(${memo.id}, '${memo.content}')">수정</button>
+          <button onclick="deleteMemo(${memo.id})">삭제</button>
+        `;
+
+        memoList.appendChild(li);
+      });
+    }
+
+    async function saveMemo() {
+      const input = document.getElementById("memoInput");
+      const content = input.value;
+
+      if (!content.trim()) {
+        alert("메모를 입력하세요.");
+        return;
+      }
+
+      await fetch("/memo", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ content }),
+      });
+
+      input.value = "";
+      loadMemos();
+    }
+
+    async function editMemo(id, oldContent) {
+      const newContent = prompt("수정할 내용을 입력하세요.", oldContent);
+
+      if (newContent === null) {
+        return;
+      }
+
+      if (!newContent.trim()) {
+        alert("내용을 입력하세요.");
+        return;
+      }
+
+      await fetch(`/memo/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ content: newContent }),
+      });
+
+      loadMemos();
+    }
+
+    async function deleteMemo(id) {
+      await fetch(`/memo/${id}`, {
+        method: "DELETE",
+      });
+
+      loadMemos();
+    }
+
+    loadMemos();
+  </script>
+</body>
+</html>
